@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title></title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #020626;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+const imageConfigs = [
+  { src: "ship.png", scale: 1.0 },
+  { src: "cube.png", scale: 0.7 },
+  { src: "ball.png", scale: 0.7 },
+  { src: "ufo.png",  scale: 0.9 },
+  { src: "wave.png", scale: 0.7 }
+];
+
+const images = [];
+let loadedCount = 0;
+
+imageConfigs.forEach((config) => {
+  const img = new Image();
+  img.src = config.src;
+  img.onload = () => {
+    loadedCount++;
+    if (loadedCount === imageConfigs.length) start();
+  };
+  images.push(img);
+});
+
+const tileSize = 120;
+const padding = 16;
+const innerSize = tileSize - padding * 2;
+
+const loopDistance = tileSize * imageConfigs.length;
+
+let offset = 0;
+const speed = 0.5;
+
+const backgroundColor = "#020626";
+
+function drawImageAspect(img, x, y, maxSize, scale = 1) {
+  const aspect = img.width / img.height;
+  let drawWidth, drawHeight;
+
+  if (aspect > 1) {
+    drawWidth = maxSize;
+    drawHeight = maxSize / aspect;
+  } else {
+    drawHeight = maxSize;
+    drawWidth = maxSize * aspect;
+  }
+
+  drawWidth *= scale;
+  drawHeight *= scale;
+
+  const ox = (maxSize - drawWidth) / 2;
+  const oy = (maxSize - drawHeight) / 2;
+
+  ctx.drawImage(img, x + ox, y + oy, drawWidth, drawHeight);
+}
+
+function getImageIndex(col, row) {
+  return ((col + row) % images.length + images.length) % images.length;
+}
+
+function draw() {
+  ctx.fillStyle = backgroundColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cols = Math.ceil(canvas.width / tileSize) + images.length;
+  const rows = Math.ceil(canvas.height / tileSize) + images.length;
+
+  const tileOffset = Math.floor(offset / tileSize);
+  const pixelOffset = offset % tileSize;
+
+  for (let row = -1; row < rows; row++) {
+    for (let col = -1; col < cols; col++) {
+      const worldCol = col + tileOffset;
+      const worldRow = row + tileOffset;
+
+      const x = col * tileSize - pixelOffset;
+      const y = row * tileSize - pixelOffset;
+
+      const index = getImageIndex(worldCol, worldRow);
+      const img = images[index];
+      const scale = imageConfigs[index].scale;
+
+      drawImageAspect(img, x + padding, y + padding, innerSize, scale);
+    }
+  }
+}
+
+function update() {
+  offset += speed;
+  if (offset >= loopDistance) offset -= loopDistance;
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function start() {
+  loop();
+}
+</script>
+
+</body>
+</html>
